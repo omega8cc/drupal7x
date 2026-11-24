@@ -11,6 +11,7 @@
  * - _drupal_session_write()
  * - _drupal_session_destroy()
  * - _drupal_session_garbage_collection()
+ * - _drupal_session_validate_id()
  * are assigned by session_set_save_handler() in bootstrap.inc and are called
  * automatically by PHP. These functions should not be called directly. Session
  * data should instead be accessed via the $_SESSION superglobal.
@@ -266,7 +267,7 @@ function drupal_session_initialize() {
     // Less random sessions (which are much faster to generate) are used for
     // anonymous users than are generated in drupal_session_regenerate() when
     // a user becomes authenticated.
-    session_id(drupal_random_key());
+    session_id(_drupal_session_own_id(drupal_random_key()));
     if ($is_https && variable_get('https', FALSE)) {
       $insecure_session_name = substr(session_name(), 1);
       $session_id = drupal_random_key();
@@ -405,7 +406,7 @@ function drupal_session_regenerate() {
     _drupal_session_regenerate_existing();
   }
   else {
-    session_id(drupal_random_key());
+    session_id(_drupal_session_own_id(drupal_random_key()));
   }
 
   if (isset($old_session_id)) {
@@ -466,7 +467,7 @@ function _drupal_session_regenerate_existing() {
   drupal_session_started(FALSE);
   // Preserve the user object, as starting a new session will reset it.
   $original_user = $user;
-  session_id(drupal_random_key());
+  session_id(_drupal_session_own_id(drupal_random_key()));
   drupal_session_start();
   $user = $original_user;
   // Restore the original settings for the saving of sessions.
@@ -577,6 +578,62 @@ function _drupal_session_garbage_collection($lifetime) {
 }
 
 /**
+ * Session handler assigned by session_set_save_handler().
+ *
+ * Tells PHP whether a session ID may be used. In strict mode
+ * (session.use_strict_mode) PHP asks before it reads the session, also for an
+ * ID set with session_id(), and replaces an ID it is told is invalid with one
+ * from DrupalSessionHandler::create_sid(), so a client cannot pick the ID of a
+ * session it is about to get.
+ *
+ * This function should not be called directly.
+ *
+ * @param $sid
+ *   The session ID PHP is about to use.
+ *
+ * @return
+ *   TRUE if a session is stored under the ID or Drupal set the ID itself in
+ *   this request, FALSE otherwise.
+ */
+function _drupal_session_validate_id($sid) {
+  global $is_https;
+
+  if (!is_string($sid) || $sid === '') {
+    return FALSE;
+  }
+  // A new session's ID is set by Drupal before the session starts: a lazily
+  // started anonymous session, a regenerated one. Nothing is stored under it
+  // yet, and this request may already have used it, in drupal_get_token() for
+  // example.
+  if ($sid === _drupal_session_own_id()) {
+    return TRUE;
+  }
+  // The column _drupal_session_read() looks the session up by.
+  $column = $is_https ? 'ssid' : 'sid';
+  return (bool) db_query_range('SELECT 1 FROM {sessions} WHERE ' . $column . ' = :sid', 0, 1, array(':sid' => drupal_session_id($sid)))->fetchField();
+}
+
+/**
+ * Remembers the session ID Drupal set itself last in this request.
+ *
+ * _drupal_session_validate_id() accepts that ID. A static variable rather than
+ * drupal_static(), so drupal_static_reset() cannot make PHP replace the ID.
+ *
+ * @param $sid
+ *   (optional) A new session ID Drupal is about to pass to session_id().
+ *
+ * @return
+ *   The session ID Drupal set last, or NULL if it set none in this request.
+ */
+function _drupal_session_own_id($sid = NULL) {
+  static $own_sid = NULL;
+  if (isset($sid)) {
+    $own_sid = $sid;
+  }
+  return $own_sid;
+}
+
+/**
  * Determines whether to save session data of the current request.
  *
  * This function allows the caller to temporarily disable writing of
@@ -623,6 +680,11 @@ function drupal_session_id($id) {
 
 /**
  * Session handler implementation.
+ *
+ * create_sid() and validateId() are plain methods: PHP finds them by name
+ * (create_sid() from PHP 5.6, validateId() from PHP 7.0), and the interfaces
+ * that declare them are not all there on PHP 5.6. PHP 8.6 warns when a
+ * handler lacks either; PHP 9 requires both.
  */
 class DrupalSessionHandler implements SessionHandlerInterface {
 
@@ -654,6 +716,22 @@ class DrupalSessionHandler implements SessionHandlerInterface {
   #[\ReturnTypeWillChange]
   public function gc($max_lifetime) {
     return _drupal_session_garbage_collection($max_lifetime);
+  }
+
+  /**
+   * Gives PHP a new session ID, in the form Drupal sets its own.
+   *
+   * PHP calls this for a session it starts without an ID, and in place of an
+   * ID validateId() refused. Never session_create_id(): it calls back here.
+   */
+  #[\ReturnTypeWillChange]
+  public function create_sid() {
+    return drupal_random_key();
+  }
+
+  #[\ReturnTypeWillChange]
+  public function validateId($id) {
+    return _drupal_session_validate_id($id);
   }
 
 }

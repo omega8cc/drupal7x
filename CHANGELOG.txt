@@ -1,5 +1,12 @@
 Drupal 7.xxx, xxxx-xx-xx (development version)
 ------------------------
+- The session handler has the create_sid() and validateId() methods PHP 8.6
+  warns about and PHP 9 requires: a site on PHP 8.6 no longer logs two
+  warnings and two deprecations on every request, and its verify on an 8.6
+  command line no longer ends in warning; with session.use_strict_mode on
+  (PHP 7.0 and later), a session cookie that names no stored session now gets
+  a new ID instead of being taken as it came, while the ID Drupal picks itself
+  for a new session is kept, so form tokens built on it stay valid
 - The node access check on a joined node table (a Views relationship, any
   LEFT JOIN of node in a query tagged node_access) runs with its own values:
   its placeholders shared names with the outer query's, whose values won, so
