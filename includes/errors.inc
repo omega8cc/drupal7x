@@ -56,7 +56,8 @@ function _drupal_error_handler_real($error_level, $message, $filename, $line) {
   if ($error_level & error_reporting()) {
     $types = drupal_error_levels();
     list($severity_msg, $severity_level) = $types[$error_level];
-    $caller = _drupal_get_last_caller(debug_backtrace());
+    $backtrace = debug_backtrace();
+    $caller = _drupal_get_last_caller($backtrace);
 
     if (!function_exists('filter_xss_admin')) {
       require_once DRUPAL_ROOT . '/includes/common.inc';
@@ -73,8 +74,42 @@ function _drupal_error_handler_real($error_level, $message, $filename, $line) {
       '%file' => $caller['file'],
       '%line' => $caller['line'],
       'severity_level' => $severity_level,
-    ), $error_level == E_RECOVERABLE_ERROR || drupal_static('drupal_trigger_fatal_error'));
+    ), $error_level == E_RECOVERABLE_ERROR || drupal_static('drupal_trigger_fatal_error'), _drupal_error_raised_while_loading($backtrace, $filename));
   }
+}
+
+/**
+ * Tells whether PHP raised an error while it was compiling a file.
+ *
+ * PHP 8.4 and later raise a deprecation for each implicitly nullable
+ * parameter while a file compiles, before the file's classes exist, and the
+ * database layer keeps such parameters for the contributed code that
+ * overrides them. Logging the error at that moment runs hook_watchdog(), the
+ * module list and the class registry, which may need the classes of the file
+ * that is still compiling.
+ *
+ * @param array $backtrace
+ *   The backtrace taken in the error handler.
+ * @param string $filename
+ *   The file the error was raised in.
+ *
+ * @return bool
+ *   TRUE when a file is being included and no code of the file the error was
+ *   raised in is running yet, FALSE otherwise.
+ */
+function _drupal_error_raised_while_loading(array $backtrace, $filename) {
+  $including = FALSE;
+  foreach ($backtrace as $frame) {
+    // Code that runs, even the top level of an included file, is named in a
+    // frame; a file still compiling is not.
+    if (isset($frame['file']) && $frame['file'] === $filename) {
+      return FALSE;
+    }
+    if (!isset($frame['class']) && isset($frame['function']) && in_array($frame['function'], array('include', 'include_once', 'require', 'require_once'), TRUE)) {
+      $including = TRUE;
+    }
+  }
+  return $including;
 }
 
 /**
@@ -168,8 +203,12 @@ function error_displayable($error = NULL) {
  *   of !message, which needs to be a safe HTML string.
  * @param $fatal
  *   TRUE if the error is fatal.
+ * @param $loading
+ *   TRUE if PHP raised the error while it was compiling a file, see
+ *   _drupal_error_raised_while_loading(): a non-fatal error is then logged in
+ *   a shutdown function and displayed untranslated.
  */
-function _drupal_log_error($error, $fatal = FALSE) {
+function _drupal_log_error($error, $fatal = FALSE, $loading = FALSE) {
   // Initialize a maintenance theme if the bootstrap was not complete.
   // Do it early because drupal_set_message() triggers a drupal_theme_initialize().
   if ($fatal && (drupal_get_bootstrap_phase() != DRUPAL_BOOTSTRAP_FULL)) {
@@ -201,10 +240,11 @@ function _drupal_log_error($error, $fatal = FALSE) {
   }
 
   // Log the error immediately, unless this is a non-fatal error which has been
-  // triggered via drupal_trigger_error_with_delayed_logging(); in that case
-  // trigger it in a shutdown function. Fatal errors are always triggered
-  // immediately since for a fatal error the page request will end here anyway.
-  if (!$fatal && drupal_static('_drupal_trigger_error_with_delayed_logging')) {
+  // triggered via drupal_trigger_error_with_delayed_logging() or raised while
+  // a file was compiling; in that case trigger it in a shutdown function. Fatal
+  // errors are always triggered immediately since for a fatal error the page
+  // request will end here anyway.
+  if (!$fatal && ($loading || drupal_static('_drupal_trigger_error_with_delayed_logging'))) {
     drupal_register_shutdown_function('watchdog', 'php', '%type: !message in %function (line %line of %file).', $error, $error['severity_level']);
   }
   else {
@@ -245,7 +285,14 @@ function _drupal_log_error($error, $fatal = FALSE) {
         $class = 'status';
       }
 
-      drupal_set_message(t('%type: !message in %function (line %line of %file).', _drupal_strip_error_file_path($error)), $class);
+      // While a file is compiling, a translation could reach the database
+      // before the file's classes exist.
+      if ($loading && !$fatal) {
+        drupal_set_message(format_string('%type: !message in %function (line %line of %file).', _drupal_strip_error_file_path($error)), $class);
+      }
+      else {
+        drupal_set_message(t('%type: !message in %function (line %line of %file).', _drupal_strip_error_file_path($error)), $class);
+      }
     }
 
     if ($fatal) {

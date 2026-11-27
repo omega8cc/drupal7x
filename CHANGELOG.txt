@@ -1,5 +1,14 @@
 Drupal 7.xxx, xxxx-xx-xx (development version)
 ------------------------
+- An error PHP raises while it compiles a file is logged when the request ends,
+  and shown untranslated: PHP 8.4 and later raise a deprecation for each
+  implicitly nullable parameter of the database layer as it compiles, and on a
+  site that reports deprecations the first page after a module was enabled or
+  disabled ended in "Class "SelectQuery_mysql" not found" when it compiled the
+  layer anew (on PHP 8.5 and later any fresh compile into OPcache, on 8.4 one
+  within opcache.file_update_protection of a file's change); logging at once
+  ran hook_watchdog(), the module list and the class registry against the
+  half-compiled layer. scripts/run-tests.sh met the same on the command line
 - A web test keeps the replacement include files its site swapped in
   (path_inc, lock_inc, session_inc, password_inc): setUp() emptied the
   settings, so on a site whose settings swap in a path include (a Redis or
