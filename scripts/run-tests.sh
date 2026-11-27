@@ -639,9 +639,9 @@ function simpletest_script_reporter_init() {
     foreach ($test_list as $test_name) {
       if (strpos($test_name, '::') > 0) {
         list($test_class, $method) = explode('::', $test_name, 2);
-        $info = call_user_func(array($test_class, 'getInfo'));
+        $info = simpletest_test_get_info($test_class);
       } else {
-        $info = call_user_func(array($test_name, 'getInfo'));
+        $info = simpletest_test_get_info($test_name);
       }
       echo " - " . $info['name'] . ' (' . $test_name . ')' . "\n";
     }

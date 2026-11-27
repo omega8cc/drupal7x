@@ -1,5 +1,9 @@
 Drupal 7.xxx, xxxx-xx-xx (development version)
 ------------------------
+- Simpletest asks a test class that declares getInfo() as an instance method
+  through an instance: PHP 8 refuses to call it statically, so one such
+  contributed test made the test list and scripts/run-tests.sh end in a
+  TypeError before any test ran
 - Five of the implicitly nullable parameters PHP 9 removes take no type any
   more, where no contributed code implements them: the feed of
   aggregator_form_feed() (anything but a feed object or NULL is still

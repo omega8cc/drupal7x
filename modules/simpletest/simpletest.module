@@ -286,6 +286,30 @@ function simpletest_log_read($test_id, $prefix, $test_class, $during_test = FALS
 }
 
 /**
+ * The information a test class's getInfo() gives.
+ *
+ * A contributed test class may declare getInfo() as an instance method, which
+ * PHP 8 refuses to call statically: such a class is asked through an instance,
+ * which builds no test environment. An abstract class with an instance
+ * getInfo() gives none.
+ *
+ * @return
+ *   The array getInfo() returns, or NULL.
+ */
+function simpletest_test_get_info($class) {
+  $method = new ReflectionMethod($class, 'getInfo');
+  if ($method->isStatic()) {
+    return call_user_func(array($class, 'getInfo'));
+  }
+  $reflection = new ReflectionClass($class);
+  if ($reflection->isAbstract()) {
+    return NULL;
+  }
+  $test = new $class();
+  return $test->getInfo();
+}
+
+/**
  * Get a list of all of the tests provided by the system.
  *
  * The list of test classes is loaded from the registry where it looks for
@@ -369,7 +393,10 @@ function simpletest_test_get_all() {
       foreach ($classes as $class) {
         // Test classes need to implement getInfo() to be valid.
         if (class_exists($class) && method_exists($class, 'getInfo')) {
-          $info = call_user_func(array($class, 'getInfo'));
+          $info = simpletest_test_get_info($class);
+          if (!is_array($info) || !isset($info['group'])) {
+            continue;
+          }
 
           // If this test class requires a non-existing module, skip it.
           if (!empty($info['dependencies'])) {

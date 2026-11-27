@@ -241,7 +241,7 @@ function simpletest_result_form($form, &$form_state, $test_id) {
   $form['result']['results'] = array();
   foreach ($results as $group => $assertions) {
     // Create group fieldset with summary information.
-    $info = call_user_func(array($group, 'getInfo'));
+    $info = simpletest_test_get_info($group);
     $form['result']['results'][$group] = array(
       '#type' => 'fieldset',
       '#title' => $info['name'],
