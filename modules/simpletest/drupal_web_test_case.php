@@ -860,6 +860,18 @@ class DrupalWebTestCase extends DrupalTestCase {
   protected $profile = 'standard';
 
   /**
+   * The parent site's replacements of core's swappable include files.
+   *
+   * A replacement the parent site loaded (path_inc and the like) defines the
+   * functions core's own file defines, so the test environment keeps it
+   * through setUp() and refreshVariables(): loading core's file in its place
+   * is a fatal error.
+   *
+   * @var array
+   */
+  protected $keptIncludes = array();
+
+  /**
    * The URL currently loaded in the internal browser.
    *
    * @var string
@@ -1717,8 +1729,15 @@ class DrupalWebTestCase extends DrupalTestCase {
       return FALSE;
     }
 
-    // Reset all statics and variables to perform tests in a clean environment.
-    $conf = array();
+    // Reset all statics and variables to perform tests in a clean environment,
+    // but for the replacement include files already loaded.
+    $this->keptIncludes = array();
+    foreach (array('path_inc', 'lock_inc', 'session_inc', 'password_inc') as $name) {
+      if (isset($conf[$name])) {
+        $this->keptIncludes[$name] = $conf[$name];
+      }
+    }
+    $conf = $this->keptIncludes;
     drupal_static_reset();
 
     // Change the database prefix.
@@ -1940,7 +1959,7 @@ class DrupalWebTestCase extends DrupalTestCase {
   protected function refreshVariables() {
     global $conf;
     cache_clear_all('variables', 'cache_bootstrap');
-    $conf = variable_initialize();
+    $conf = array_merge(variable_initialize(), $this->keptIncludes);
   }
 
   /**

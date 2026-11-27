@@ -1,5 +1,10 @@
 Drupal 7.xxx, xxxx-xx-xx (development version)
 ------------------------
+- A web test keeps the replacement include files its site swapped in
+  (path_inc, lock_inc, session_inc, password_inc): setUp() emptied the
+  settings, so on a site whose settings swap in a path include (a Redis or
+  Valkey path cache) the test loaded core's path.inc beside it and ended in
+  "Cannot redeclare drupal_path_initialize()" before it ran
 - Simpletest asks a test class that declares getInfo() as an instance method
   through an instance: PHP 8 refuses to call it statically, so one such
   contributed test made the test list and scripts/run-tests.sh end in a
