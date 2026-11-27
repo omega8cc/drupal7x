@@ -5,8 +5,8 @@ Drupal 7.xxx, xxxx-xx-xx (development version)
   aggregator_form_feed() (anything but a feed object or NULL is still
   refused), the caller of DrupalTestCase::assert() and error(), and two core
   tests' own; a test class that redeclares assert() or error() with "array
-  $caller = NULL" no longer loads on PHP 8. The ten in the database layer and
-  the entity controller stay
+  $caller = NULL" no longer loads on PHP 8, and PHP 5.6 to 7.4 load it with a
+  notice or a warning
 - The session handler has the create_sid() and validateId() methods PHP 8.6
   warns about and PHP 9 requires: a site on PHP 8.6 no longer logs two
   warnings and two deprecations on every request, and its verify on an 8.6
@@ -24,8 +24,9 @@ Drupal 7.xxx, xxxx-xx-xx (development version)
   PHP's deprecated DATE_RFC7231 constant (core now uses
   DRUPAL_DATE_RFC7231; DATE_RFC7231 stays defined for contributed code), a null
   array offset on every page with blocks, and the values Archive_Tar's
-  constructor returned; the implicitly nullable parameters stay, since dropping
-  their type hints would break contributed code that implements them
+  constructor returned; the implicitly nullable parameters of the database
+  layer and the entity controller stay, since dropping their type hints would
+  break contributed code that implements them
 - Uploads refuse or rename the PHP aliases (pht, phps, php2 to php8, phtm),
   server-side includes (shtml), other script types (ctp, hphp, pgif),
   .htaccess and Drupal's own code files (inc, module), as Backdrop's Security
