@@ -57,13 +57,18 @@ function aggregator_view() {
  *
  * @param $feed
  *   (optional) If editing a feed, the feed to edit as a PHP stdClass value; if
- *   adding a new feed, NULL. Defaults to NULL.
+ *   adding a new feed, NULL. Defaults to NULL. Untyped and checked here: PHP 9
+ *   removes the implicitly nullable "stdClass $feed = NULL" and PHP 5.6 cannot
+ *   parse "?stdClass".
  *
  * @ingroup forms
  * @see aggregator_form_feed_validate()
  * @see aggregator_form_feed_submit()
  */
-function aggregator_form_feed($form, &$form_state, stdClass $feed = NULL) {
+function aggregator_form_feed($form, &$form_state, $feed = NULL) {
+  if (isset($feed) && !($feed instanceof stdClass)) {
+    throw new InvalidArgumentException('aggregator_form_feed() takes a feed object or NULL.');
+  }
   $period = drupal_map_assoc(array(900, 1800, 3600, 7200, 10800, 21600, 32400, 43200, 64800, 86400, 172800, 259200, 604800, 1209600, 2419200), 'format_interval');
   $period[AGGREGATOR_CLEAR_NEVER] = t('Never');
 

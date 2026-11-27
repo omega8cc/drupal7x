@@ -71,7 +71,7 @@ class RequestSanitizerTest extends DrupalUnitTestCase {
    *
    * @throws \ReflectionException
    */
-  public function requestSanitizationTest(SanitizerTestRequest $request, array $expected = array(), array $expected_errors = NULL, array $whitelist = array(), $label = NULL) {
+  public function requestSanitizationTest(SanitizerTestRequest $request, array $expected = array(), $expected_errors = NULL, array $whitelist = array(), $label = NULL) {
     // Set up globals.
     $_GET = $request->getQuery();
     $_POST = $request->getRequest();

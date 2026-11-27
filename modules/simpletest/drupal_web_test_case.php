@@ -160,9 +160,10 @@ abstract class DrupalTestCase {
    *   'test'. Instead, you can specify where this assert originates from
    *   by passing in an associative array as $caller. Key 'file' is
    *   the name of the source file, 'line' is the line number and 'function'
-   *   is the caller function itself.
+   *   is the caller function itself. Untyped: PHP 9 removes the implicitly
+   *   nullable "array $caller = NULL" and PHP 5.6 cannot parse "?array".
    */
-  protected function assert($status, $message = '', $group = 'Other', array $caller = NULL) {
+  protected function assert($status, $message = '', $group = 'Other', $caller = NULL) {
     // Convert boolean status to string status.
     if (is_bool($status)) {
       $status = $status ? 'pass' : 'fail';
@@ -479,11 +480,11 @@ abstract class DrupalTestCase {
    * @param $group
    *   The type of assertion - examples are "Browser", "PHP".
    * @param $caller
-   *   The caller of the error.
+   *   The caller of the error, untyped as in assert().
    * @return
    *   FALSE.
    */
-  protected function error($message = '', $group = 'Other', array $caller = NULL) {
+  protected function error($message = '', $group = 'Other', $caller = NULL) {
     if ($group == 'User notice') {
       // Since 'User notice' is set by trigger_error() which is used for debug
       // set the message to a status of 'debug'.
