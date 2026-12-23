@@ -1,5 +1,10 @@
 Drupal 7.xxx, xxxx-xx-xx (development version)
 ------------------------
+- Merged Drupal 7.109 and 7.110 (see D7ES_CHANGELOG.txt). install.php is gone,
+  as upstream removed it for SA-CORE-2026-017: a new site is installed on the
+  command line, with drush site-install, and nothing else in core needs the
+  file. A platform that links core's files must not link this one any more.
+  update.php and cron.php work as before
 - An error PHP raises while it compiles a file is logged when the request ends,
   and shown untranslated: PHP 8.4 and later raise a deprecation for each
   implicitly nullable parameter of the database layer as it compiles, and on a
