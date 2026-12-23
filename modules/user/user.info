@@ -9,6 +9,6 @@ required = TRUE
 configure = admin/config/people
 stylesheets[all][] = user.css
 
-version = 7.108
+version = 7.110
 project = drupal
-datestamp = 1793819061
+datestamp = 1797366941

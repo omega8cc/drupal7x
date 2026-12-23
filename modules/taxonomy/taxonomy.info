@@ -8,6 +8,6 @@ files[] = taxonomy.module
 files[] = taxonomy.test
 configure = admin/structure/taxonomy
 
-version = 7.108
+version = 7.110
 project = drupal
-datestamp = 1793819061
+datestamp = 1797366941
