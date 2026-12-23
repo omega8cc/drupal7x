@@ -1,3 +1,12 @@
+Drupal 7.110, 2026-12-15
+------------------------
+- Fixes PHP 8.4 phar wrapper deprecations.
+- Deprecate #region_callback to align with modern Drupal.
+
+Drupal 7.109, 2026-11-18
+------------------------
+- Security: Removes install.php, see https://www.drupal.org/sa-core-2026-017. Instead use `drush site-install` for new sites.
+
 Drupal 7.108, 2026-11-04
 ------------------------
 - Security: Restores the `DrupalCacheArray::__destruct()` hardening from SA-CORE-2024-008 that was lost in Drupal 7.103.
